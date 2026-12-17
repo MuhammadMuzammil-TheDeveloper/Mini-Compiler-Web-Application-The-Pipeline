@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mini Compiler — Compiler Construction</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 28px 16px; background: #f3f6fb; color: #202938;
+           font-family: Arial, Helvetica, sans-serif; }
+    .container { max-width: 850px; margin: 0 auto; }
+    header { background: #1769e8; color: white; padding: 17px 22px;
+             border-radius: 9px 9px 0 0; font-size: 19px; font-weight: 700; }
+    .panel { background: white; margin: 16px 0; padding: 20px;
+             border: 1px solid #e1e7f0; border-radius: 8px;
+             box-shadow: 0 2px 8px rgba(20,40,80,.05); }
+    h2 { margin: 0 0 14px; color: #1954a6; font-size: 17px; }
+    label { display: block; font-weight: 600; margin-bottom: 9px; }
+    textarea { width: 100%; min-height: 90px; resize: vertical; padding: 12px;
+               border: 1px solid #cbd5e1; border-radius: 5px;
+               font: 14px Consolas, monospace; }
+    button { margin-top: 12px; width: 100%; padding: 11px; border: 0;
+             border-radius: 5px; background: #1769e8; color: white;
+             font-weight: 700; cursor: pointer; }
+    button:hover { background: #1056c4; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th { text-align: left; background: #dce9fb; color: #243b5a; }
+    th, td { padding: 9px 10px; border: 1px solid #dce3ec; }
+    tr:nth-child(even) td { background: #f8fafc; }
+    .alert { padding: 13px 15px; border-radius: 5px; font-size: 14px; }
+    .success { background: #d9f0e5; color: #145b3a; border: 1px solid #b9e1cd; }
+    .danger { background: #fde2e2; color: #8c2020; border: 1px solid #f5bcbc; }
+    .muted { color: #64748b; font-size: 13px; }
+    @media (max-width: 560px) { body { padding: 12px 8px; } .panel { padding: 14px; } }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>Mini Compiler — Compiler Construction Lab (Flask)</header>
+
+  <section class="panel">
+    <form method="POST">
+      <label for="source_code">Enter one or more declarations:</label>
+      <textarea id="source_code" name="source_code" placeholder="int total = price + 100;" required>{{ source_code }}</textarea>
+      <button type="submit">Compile</button>
+    </form>
+    <p class="muted">Supported data types: int, float, double, char. End each declaration with a semicolon.</p>
+  </section>
+
+  {% if compiled %}
+    {% if lexical_error %}
+      <section class="panel">
+        <h2>Phase 1 — Lexical Analysis</h2>
+        <div class="alert danger">{{ lexical_error.message }}</div>
+      </section>
+    {% else %}
+      <section class="panel">
+        <h2>Phase 1 — Lexical Analysis (Tokens)</h2>
+        {% if tokens %}
+        <table>
+          <thead><tr><th>#</th><th>Token Type</th><th>Value</th></tr></thead>
+          <tbody>
+          {% for token in tokens %}
+            <tr><td>{{ loop.index }}</td><td>{{ token.type }}</td><td>{{ token.value }}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+          <p class="muted">No tokens found.</p>
+        {% endif %}
+      </section>
+
+      <section class="panel">
+        <h2>Phase 2 — Symbol Table</h2>
+        {% if symbol_table %}
+        <table>
+          <thead><tr><th>ID</th><th>Name</th><th>Type</th></tr></thead>
+          <tbody>
+          {% for symbol in symbol_table %}
+            <tr><td>{{ symbol.id }}</td><td>{{ symbol.name }}</td><td>{{ symbol.type }}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+          <p class="muted">No declared identifiers found.</p>
+        {% endif %}
+      </section>
+
+      <section class="panel">
+        <h2>Phase 3 — Syntax Analysis (Parser)</h2>
+        {% if syntax_result.success %}
+          <div class="alert success">{{ syntax_result.message }}</div>
+        {% else %}
+          <div class="alert danger">{{ syntax_result.message }}</div>
+        {% endif %}
+      </section>
+    {% endif %}
+  {% endif %}
+</div>
+</body>
+</html>
