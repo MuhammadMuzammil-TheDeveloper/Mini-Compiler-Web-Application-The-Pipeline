@@ -3,99 +3,199 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mini Compiler — Compiler Construction</title>
+  <title>Syntax Foundry | Mini Compiler</title>
   <style>
+    :root {
+      --ink: #182321;
+      --ink-soft: #263532;
+      --paper: #f2efe7;
+      --panel: #fffdf7;
+      --muted: #78827b;
+      --line: #d9ded5;
+      --lime: #d7f36a;
+      --orange: #e9784d;
+      --green: #1d7657;
+      --red: #b34338;
+      --mono: "Cascadia Code", "Consolas", monospace;
+    }
     * { box-sizing: border-box; }
-    body { margin: 0; padding: 28px 16px; background: #f3f6fb; color: #202938;
-           font-family: Arial, Helvetica, sans-serif; }
-    .container { max-width: 850px; margin: 0 auto; }
-    header { background: #1769e8; color: white; padding: 17px 22px;
-             border-radius: 9px 9px 0 0; font-size: 19px; font-weight: 700; }
-    .panel { background: white; margin: 16px 0; padding: 20px;
-             border: 1px solid #e1e7f0; border-radius: 8px;
-             box-shadow: 0 2px 8px rgba(20,40,80,.05); }
-    h2 { margin: 0 0 14px; color: #1954a6; font-size: 17px; }
-    label { display: block; font-weight: 600; margin-bottom: 9px; }
-    textarea { width: 100%; min-height: 90px; resize: vertical; padding: 12px;
-               border: 1px solid #cbd5e1; border-radius: 5px;
-               font: 14px Consolas, monospace; }
-    button { margin-top: 12px; width: 100%; padding: 11px; border: 0;
-             border-radius: 5px; background: #1769e8; color: white;
-             font-weight: 700; cursor: pointer; }
-    button:hover { background: #1056c4; }
-    table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    th { text-align: left; background: #dce9fb; color: #243b5a; }
-    th, td { padding: 9px 10px; border: 1px solid #dce3ec; }
-    tr:nth-child(even) td { background: #f8fafc; }
-    .alert { padding: 13px 15px; border-radius: 5px; font-size: 14px; }
-    .success { background: #d9f0e5; color: #145b3a; border: 1px solid #b9e1cd; }
-    .danger { background: #fde2e2; color: #8c2020; border: 1px solid #f5bcbc; }
-    .muted { color: #64748b; font-size: 13px; }
-    @media (max-width: 560px) { body { padding: 12px 8px; } .panel { padding: 14px; } }
+    body {
+      margin: 0; background: var(--paper); color: var(--ink);
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+    }
+    .topbar {
+      min-height: 64px; background: var(--ink); color: #f8f6ed;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 clamp(18px, 5vw, 72px); gap: 16px;
+      border-bottom: 4px solid var(--lime);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 800; letter-spacing: .02em; }
+    .brand-mark {
+      width: 31px; height: 31px; display: grid; place-items: center;
+      color: var(--ink); background: var(--lime); border-radius: 9px 2px 9px 2px;
+      font-family: var(--mono); font-size: 16px;
+    }
+    .top-meta { color: #b7c1b8; font: 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+    main { width: min(1180px, 92vw); margin: 38px auto 64px; }
+    .intro { display: flex; justify-content: space-between; align-items: end; gap: 20px; margin-bottom: 25px; }
+    .eyebrow { color: #738079; font: 700 11px var(--mono); text-transform: uppercase; letter-spacing: .16em; }
+    h1 { margin: 9px 0 5px; font-size: clamp(30px, 5vw, 52px); line-height: .98; letter-spacing: -.055em; }
+    .intro p { margin: 9px 0 0; color: #68736c; font-size: 14px; }
+    .edition { border: 1px solid #aeb8ae; padding: 9px 12px; color: #536158; font: 11px var(--mono); white-space: nowrap; }
+    .workspace { display: grid; grid-template-columns: minmax(280px, .82fr) minmax(0, 1.45fr); gap: 19px; align-items: start; }
+    .input-panel { background: var(--ink); color: #f8f6ed; padding: 22px; border-radius: 4px 22px 4px 4px; position: sticky; top: 18px; }
+    .panel-kicker { display: flex; align-items: center; justify-content: space-between; color: #a9b6ac; font: 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+    .live-dot { width: 7px; height: 7px; display: inline-block; border-radius: 50%; background: var(--lime); margin-right: 6px; }
+    label { display: block; margin: 28px 0 11px; font-size: 13px; font-weight: 700; }
+    textarea {
+      width: 100%; min-height: 190px; resize: vertical; padding: 16px;
+      color: #e9f0df; background: #101a18; border: 1px solid #43534b;
+      border-radius: 3px; outline: none; font: 13px/1.8 var(--mono);
+      transition: border .2s;
+    }
+    textarea:focus { border-color: var(--lime); }
+    textarea::placeholder { color: #75847a; }
+    .hint { margin: 12px 0 20px; color: #a4b0a6; font: 11px/1.6 var(--mono); }
+    button {
+      width: 100%; border: 0; padding: 14px 16px; cursor: pointer;
+      background: var(--lime); color: var(--ink); font-weight: 900;
+      letter-spacing: .04em; text-transform: uppercase; border-radius: 2px;
+      transition: transform .15s, background .15s;
+    }
+    button:hover { background: #e4ff83; transform: translateY(-2px); }
+    .run-note { margin-top: 14px; color: #829087; font: 10px var(--mono); text-align: center; }
+    .results { min-width: 0; }
+    .empty-state {
+      min-height: 300px; border: 1px dashed #b9c2b8; border-radius: 4px;
+      display: grid; place-items: center; text-align: center; padding: 35px;
+      color: #77827a; background: rgba(255,253,247,.5);
+    }
+    .empty-icon { width: 58px; height: 58px; display: grid; place-items: center; margin: 0 auto 16px;
+      background: var(--lime); color: var(--ink); font: 26px var(--mono); transform: rotate(-4deg); }
+    .empty-state strong { display: block; color: var(--ink); font-size: 17px; margin-bottom: 7px; }
+    .empty-state p { max-width: 270px; margin: 0; font-size: 13px; line-height: 1.6; }
+    .phase {
+      background: var(--panel); border: 1px solid var(--line); margin-bottom: 15px;
+      border-radius: 4px; overflow: hidden;
+    }
+    .phase-head { padding: 15px 18px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); }
+    .phase-number {
+      width: 29px; height: 29px; display: grid; place-items: center;
+      background: var(--ink); color: var(--lime); font: 12px var(--mono); border-radius: 50%;
+    }
+    .phase-title { font-size: 14px; font-weight: 800; }
+    .phase-sub { margin-left: auto; color: #879188; font: 10px var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+    .phase-body { padding: 17px 18px 19px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { text-align: left; color: #758078; font: 10px var(--mono); letter-spacing: .1em; text-transform: uppercase; padding: 0 10px 11px; }
+    td { padding: 10px; border-top: 1px solid #e9ece5; }
+    td:first-child { color: #9aa39a; font: 11px var(--mono); width: 45px; }
+    td:last-child { font-family: var(--mono); color: #34433d; }
+    tbody tr:hover td { background: #f6f8ee; }
+    .type-chip { display: inline-block; padding: 4px 7px; background: #edf1e7; color: #52634e; font: 10px var(--mono); border-radius: 2px; }
+    .symbol-name { font-weight: 800; }
+    .alert { padding: 13px 15px; display: flex; gap: 11px; align-items: flex-start; font-size: 13px; line-height: 1.55; }
+    .alert.success { background: #e6f2e9; color: var(--green); border-left: 4px solid #3d9a70; }
+    .alert.danger { background: #fae9e4; color: var(--red); border-left: 4px solid var(--orange); }
+    .alert-mark { font: 18px var(--mono); font-weight: 900; }
+    .no-symbols { color: #89938a; font-size: 12px; margin: 0; }
+    footer { margin-top: 28px; display: flex; justify-content: space-between; gap: 12px; color: #879188; font: 10px var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+    @media (max-width: 760px) {
+      main { margin-top: 25px; }
+      .intro { align-items: start; flex-direction: column; }
+      .workspace { grid-template-columns: 1fr; }
+      .input-panel { position: static; }
+      .top-meta { display: none; }
+    }
   </style>
 </head>
 <body>
-<div class="container">
-  <header>Mini Compiler — Compiler Construction Lab (Flask)</header>
+  <div class="topbar">
+    <div class="brand"><span class="brand-mark">&lt;/&gt;</span><span>SYNTAX FOUNDRY</span></div>
+    <div class="top-meta">KIET · Compiler Construction · Lab Series</div>
+  </div>
 
-  <section class="panel">
-    <form method="POST">
-      <label for="source_code">Enter one or more declarations:</label>
-      <textarea id="source_code" name="source_code" placeholder="int total = price + 100;" required>{{ source_code }}</textarea>
-      <button type="submit">Compile</button>
-    </form>
-    <p class="muted">Supported data types: int, float, double, char. End each declaration with a semicolon.</p>
-  </section>
+  <main>
+    <div class="intro">
+      <div>
+        <div class="eyebrow">Assignment 01 / The pipeline</div>
+        <h1>Mini Compiler<span style="color:var(--orange)">.</span></h1>
+        <p>One line of code. Three stages of analysis. One clear result.</p>
+      </div>
+      <div class="edition">BUILD 01.03 &nbsp; / &nbsp; FLASK</div>
+    </div>
 
-  {% if compiled %}
-    {% if lexical_error %}
-      <section class="panel">
-        <h2>Phase 1 — Lexical Analysis</h2>
-        <div class="alert danger">{{ lexical_error.message }}</div>
+    <div class="workspace">
+      <section class="input-panel">
+        <div class="panel-kicker"><span><i class="live-dot"></i>Source editor</span><span>01 / INPUT</span></div>
+        <form method="POST">
+          <label for="source_code">Enter your declaration</label>
+          <textarea id="source_code" name="source_code" placeholder="int total = price + 100;" required>{{ source_code }}</textarea>
+          <div class="hint">SUPPORTED TYPES<br>int · float · double · char<br><br>Finish each declaration with a semicolon.</div>
+          <button type="submit">Run compiler &nbsp; ↗</button>
+        </form>
+        <div class="run-note">LEXER → SYMBOL TABLE → PARSER</div>
       </section>
-    {% else %}
-      <section class="panel">
-        <h2>Phase 1 — Lexical Analysis (Tokens)</h2>
-        {% if tokens %}
-        <table>
-          <thead><tr><th>#</th><th>Token Type</th><th>Value</th></tr></thead>
-          <tbody>
-          {% for token in tokens %}
-            <tr><td>{{ loop.index }}</td><td>{{ token.type }}</td><td>{{ token.value }}</td></tr>
-          {% endfor %}
-          </tbody>
-        </table>
+
+      <section class="results">
+        {% if not compiled %}
+          <div class="empty-state">
+            <div>
+              <div class="empty-icon">&gt;_</div>
+              <strong>Waiting for source code</strong>
+              <p>Write a declaration in the editor and run the compiler. Your phase-by-phase output will appear here.</p>
+            </div>
+          </div>
+        {% elif lexical_error %}
+          <section class="phase">
+            <div class="phase-head"><span class="phase-number">01</span><span class="phase-title">Lexical analysis</span><span class="phase-sub">Lexer</span></div>
+            <div class="phase-body">
+              <div class="alert danger"><span class="alert-mark">!</span><span>{{ lexical_error.message }}<br><strong>Compilation stopped:</strong> symbol table and parser were skipped because lexical analysis failed.</span></div>
+            </div>
+          </section>
         {% else %}
-          <p class="muted">No tokens found.</p>
+          <section class="phase">
+            <div class="phase-head"><span class="phase-number">01</span><span class="phase-title">Lexical analysis</span><span class="phase-sub">{{ tokens|length }} tokens</span></div>
+            <div class="phase-body">
+              {% if tokens %}
+              <table>
+                <thead><tr><th>No.</th><th>Token class</th><th>Lexeme</th></tr></thead>
+                <tbody>{% for token in tokens %}
+                  <tr><td>{{ "%02d"|format(loop.index) }}</td><td><span class="type-chip">{{ token.type }}</span></td><td>{{ token.value }}</td></tr>
+                {% endfor %}</tbody>
+              </table>
+              {% else %}<p class="no-symbols">No tokens found.</p>{% endif %}
+            </div>
+          </section>
+
+          <section class="phase">
+            <div class="phase-head"><span class="phase-number">02</span><span class="phase-title">Symbol table</span><span class="phase-sub">{{ symbol_table|length }} identifiers</span></div>
+            <div class="phase-body">
+              {% if symbol_table %}
+              <table>
+                <thead><tr><th>ID</th><th>Identifier name</th><th>Declared type</th></tr></thead>
+                <tbody>{% for symbol in symbol_table %}
+                  <tr><td>{{ "%02d"|format(symbol.id) }}</td><td class="symbol-name">{{ symbol.name }}</td><td>{{ symbol.type }}</td></tr>
+                {% endfor %}</tbody>
+              </table>
+              {% else %}<p class="no-symbols">No declared identifiers found.</p>{% endif %}
+            </div>
+          </section>
+
+          <section class="phase">
+            <div class="phase-head"><span class="phase-number">03</span><span class="phase-title">Syntax analysis</span><span class="phase-sub">Recursive descent</span></div>
+            <div class="phase-body">
+              {% if syntax_result.success %}
+                <div class="alert success"><span class="alert-mark">✓</span><span>{{ syntax_result.message }}</span></div>
+              {% else %}
+                <div class="alert danger"><span class="alert-mark">!</span><span>{{ syntax_result.message }}</span></div>
+              {% endif %}
+            </div>
+          </section>
         {% endif %}
       </section>
-
-      <section class="panel">
-        <h2>Phase 2 — Symbol Table</h2>
-        {% if symbol_table %}
-        <table>
-          <thead><tr><th>ID</th><th>Name</th><th>Type</th></tr></thead>
-          <tbody>
-          {% for symbol in symbol_table %}
-            <tr><td>{{ symbol.id }}</td><td>{{ symbol.name }}</td><td>{{ symbol.type }}</td></tr>
-          {% endfor %}
-          </tbody>
-        </table>
-        {% else %}
-          <p class="muted">No declared identifiers found.</p>
-        {% endif %}
-      </section>
-
-      <section class="panel">
-        <h2>Phase 3 — Syntax Analysis (Parser)</h2>
-        {% if syntax_result.success %}
-          <div class="alert success">{{ syntax_result.message }}</div>
-        {% else %}
-          <div class="alert danger">{{ syntax_result.message }}</div>
-        {% endif %}
-      </section>
-    {% endif %}
-  {% endif %}
-</div>
+    </div>
+    <footer><span>KIET · College of Computing & Information Sciences</span><span>Compiler Construction / 2026</span></footer>
+  </main>
 </body>
 </html>
