@@ -99,6 +99,12 @@
     .alert.danger { background: #fae9e4; color: var(--red); border-left: 4px solid var(--orange); }
     .alert-mark { font: 18px var(--mono); font-weight: 900; }
     .no-symbols { color: #89938a; font-size: 12px; margin: 0; }
+    .phase-body { overflow-x: auto; }
+    .wide td:first-child, .wide td { font: 12px var(--mono); color: #34433d; width: auto; }
+    .wide td { white-space: nowrap; }
+    .grid td, .grid th { border: 1px solid var(--line); padding: 8px; }
+    pre { margin: 0 0 8px; padding: 14px; background: #101a18; color: #e9f0df; font: 13px/1.8 var(--mono); overflow-x: auto; }
+    .check { font-weight: 400; margin: 0 0 14px; }
     footer { margin-top: 28px; display: flex; justify-content: space-between; gap: 12px; color: #879188; font: 10px var(--mono); text-transform: uppercase; letter-spacing: .08em; }
     @media (max-width: 760px) {
       main { margin-top: 25px; }
@@ -118,11 +124,11 @@
   <main>
     <div class="intro">
       <div>
-        <div class="eyebrow">Assignment 01 / The pipeline</div>
+        <div class="eyebrow">Semester assignment</div>
         <h1>Mini Compiler<span style="color:var(--orange)">.</span></h1>
-        <p>One line of code. Three stages of analysis. One clear result.</p>
+        <p>One line of code. Eight compiler phases. One clear result.</p>
       </div>
-      <div class="edition">BUILD 01.03 &nbsp; / &nbsp; FLASK</div>
+      <div class="edition">BUILD 02.00 &nbsp; / &nbsp; FLASK</div>
     </div>
 
     <div class="workspace">
@@ -132,9 +138,10 @@
           <label for="source_code">Enter your declaration</label>
           <textarea id="source_code" name="source_code" placeholder="int total = price + 100;" required>{{ source_code }}</textarea>
           <div class="hint">SUPPORTED TYPES<br>int · float · double · char<br><br>Finish each declaration with a semicolon.</div>
+          <label class="check"><input type="checkbox" name="optimize" {% if optimize %}checked{% endif %}> Optimize (constant folding)</label>
           <button type="submit">Run compiler &nbsp; ↗</button>
         </form>
-        <div class="run-note">LEXER → SYMBOL TABLE → PARSER</div>
+        <div class="run-note">LEXER → PARSERS → TARGET CODE</div>
       </section>
 
       <section class="results">
@@ -150,7 +157,7 @@
           <section class="phase">
             <div class="phase-head"><span class="phase-number">01</span><span class="phase-title">Lexical analysis</span><span class="phase-sub">Lexer</span></div>
             <div class="phase-body">
-              <div class="alert danger"><span class="alert-mark">!</span><span>{{ lexical_error.message }}<br><strong>Compilation stopped:</strong> symbol table and parser were skipped because lexical analysis failed.</span></div>
+              <div class="alert danger"><span class="alert-mark">!</span><span>{{ lexical_error.message }}<br><strong>Compilation stopped:</strong> Phases 2–8 were skipped because lexical analysis failed.</span></div>
             </div>
           </section>
         {% else %}
@@ -192,6 +199,39 @@
               {% endif %}
             </div>
           </section>
+
+          {% macro head(n, title, sub) %}<div class="phase-head"><span class="phase-number">{{ n }}</span><span class="phase-title">{{ title }}</span><span class="phase-sub">{{ sub }}</span></div>{% endmacro %}
+          {% macro traces(n, title, sub, groups) %}
+          <section class="phase">{{ head(n, title, sub) }}<div class="phase-body">
+            {% for rows in groups %}
+              {% if groups|length > 1 %}<p>Declaration {{ loop.index }}</p>{% endif %}
+              <table class="wide"><thead><tr><th>Step</th><th>Stack</th><th>{{ "Remaining input" if n == "05" else "Input" }}</th><th>Action</th></tr></thead>
+              <tbody>{% for row in rows %}<tr><td>{{ loop.index }}</td>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+            {% endfor %}
+          </div></section>
+          {% endmacro %}
+
+          <section class="phase">{{ head("04", "FIRST and FOLLOW sets", "Grammar") }}<div class="phase-body">
+            <table class="wide"><thead><tr><th>Non-terminal</th><th>FIRST</th><th>FOLLOW</th></tr></thead>
+            <tbody>{% for s in part2.sets %}<tr><td>{{ s.name }}</td><td>{ {{ s.first }} }</td><td>{ {{ s.follow }} }</td></tr>{% endfor %}</tbody></table>
+          </div></section>
+
+          <section class="phase">{{ head("05", "LL(1) parsing table", "Predictive") }}<div class="phase-body">
+            <table class="wide grid"><thead><tr><th></th>{% for t in part2.table.terminals %}<th>{{ t }}</th>{% endfor %}</tr></thead>
+            <tbody>{% for r in part2.table.rows %}<tr><td>{{ r.name }}</td>{% for cell in r.cells %}<td>{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+          </div></section>
+
+          {% if syntax_result.success %}
+            {{ traces("05", "LL(1) table-driven parse", "Top-down", part2.ll1) }}
+            {{ traces("06", "Shift-reduce parse", "Bottom-up", part2.sr) }}
+            <section class="phase">{{ head("07", "Three-address code", "Intermediate") }}<div class="phase-body">
+              {% if part2.optimized %}
+                <p>Before optimization</p><pre>{{ part2.tac|join("\n") }}</pre>
+                <p>After constant folding</p><pre>{{ part2.optimized|join("\n") }}</pre>
+              {% else %}<pre>{{ part2.tac|join("\n") }}</pre>{% endif %}
+            </div></section>
+            <section class="phase">{{ head("08", "Target code", "Pseudo-assembly") }}<div class="phase-body"><pre>{{ part2.target|join("\n") }}</pre></div></section>
+          {% endif %}
         {% endif %}
       </section>
     </div>
